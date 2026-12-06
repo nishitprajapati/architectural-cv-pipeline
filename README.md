@@ -1,4 +1,4 @@
-# Approach 2 — Hybrid VLM + Classical CV (`approach-2-hybrid`)
+# Approach 2 — Hybrid VLM + Classical CV
 
 The hybrid submission combining Vision-Language Model (VLM) semantic detection with OpenCV geometric wall projection and measurement.
 
@@ -100,6 +100,4 @@ Final outcome images render crisp, 2x-scaled magenta badges (`font_scale = 0.9`,
 ## Assumptions
 
 1. Drawings are to scale; all output dimensions are in millimetres (`mm`).
-2. VLM door markers accurately highlight true door locations in magenta HSV space.
-3. Wall thickness classes (`125` / `150` / `230` mm) are inherited from the nearest matched wall segment in `FloorPlan{1,2}_walls.csv`.
-4. Single-leaf and double-leaf door openings fall within `600 mm` to `3500 mm`.
+2. Wall thickness classes (`125` / `150` / `230` mm) are inherited from the nearest matched wall segment in `FloorPlan{1,2}_walls.csv`.
