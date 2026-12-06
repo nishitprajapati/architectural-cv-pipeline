@@ -1,0 +1,12 @@
+grid_type,grid_id,total_length_mm,wall_count
+vertical,A,15781.1,12
+vertical,B,19773.8,10
+vertical,C,2735.6,1
+vertical,D,16809.8,10
+vertical,E,18447.9,16
+horizontal,1,21275.1,13
+horizontal,2,16443.8,10
+horizontal,3,6682.7,2
+horizontal,4,17350.7,9
+horizontal,5,19217.6,14
+horizontal,6,7787.7,6

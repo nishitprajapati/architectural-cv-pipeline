@@ -1,0 +1,13 @@
+opening_id,type,width_mm,associated_wall_id,wall_thickness_mm
+D1,door,708.7,W26,230
+W1,window,1592.6,W39,125
+W2,window,1463.0,W51,125
+W3,window,2065.0,W69,125
+W4,window,2065.0,W101,125
+W5,window,1470.7,W4,125
+W6,window,2004.1,W13,230
+W7,window,1303.0,W82,125
+W8,window,1463.0,W35,125
+W9,window,1463.0,W83,125
+W10,window,1897.4,W33,230
+W11,window,1691.6,W47,230

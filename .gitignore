@@ -1,0 +1,33 @@
+﻿venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Dev scaffolding
+diag_*.py
+test_*.py
+patch_*.py
+fix_*.py
+tools/
+
+# Non-deliverable files
+Practical Assignment_ Computer Vision Enginner.pdf
+
+# Regenerable intermediate outputs
+outputs/pipeline.log
+outputs/FloorPlan1.png
+outputs/FloorPlan2.png
+outputs/calib_*.png
+outputs/grid_*.png
+outputs/test_*.png
+outputs/*_WINDOWS_ONLY.png
+outputs/*_DOORS_ONLY.png
+outputs/*_greenonly.png
+outputs/*_v2.png
+outputs/*_v3.png
+outputs/*_v4.png
+outputs/*_DIAGNOSTIC_*.png
+outputs/check_masks_*.png
+outputs/preprocess_*.png
+outputs/walls_greenonly_*.png
+outputs/grid_diag_*.png
