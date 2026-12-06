@@ -1,220 +1,105 @@
-﻿# Architectural Wall Detection & Measurement
+# Approach 2 — Hybrid VLM + Classical CV (`approach-2-hybrid`)
 
-Python pipeline that detects walls, measures thickness/length in mm, computes
-grid-wise sums, and associates doors/windows with their walls — from 2D
-architectural floor plans.
+The hybrid submission combining Vision-Language Model (VLM) semantic detection with OpenCV geometric wall projection and measurement.
 
-## Approach 1 — Pure Classical CV (this repo)
+Focused specifically on **Task 3 (Door Detection) & Task 4 (Opening-Wall Association & Measurement)**, resolving the thin-arc resolution bottleneck encountered in pure classical CV on `FloorPlan2` while preserving deterministic, calibrated millimetre measurements.
 
-All mandatory Tasks 1-4 implemented using classical computer vision only
-(OpenCV, NumPy, scikit-image). No GPU, no LLM, no cloud APIs.
+## One-Command Reproduction
 
-### One-Command Reproduction
+    python -m venv venv
+    .\venv\Scripts\activate
+    pip install opencv-python numpy pandas pyyaml
+    python hybrid_openings_pipeline.py
 
-    python main.py
+Runs the hybrid door detection, wall association, width measurement, and 2x-scaled ID badge annotation pipeline for both plans and writes all deliverable reports and outcome images to `outputs_hybrid/`.
 
-Runs the entire pipeline end-to-end (PDF -> PNG -> walls -> measurement ->
-grid sums -> openings) and writes all 12 deliverable files to `outputs/`.
-Total runtime: ~21 seconds.
+## Pipeline Stages
 
-### Pipeline Stages
+1. **Config & Scale Loading** — Loads verified `scales_mm_per_px` (`12.50` mm/px for `floor_plan_1`, `7.62` mm/px for `floor_plan_2`) and opening width bounds (`600`–`3500` mm, fallback `1200` mm) from `config.yaml`.
+2. **VLM Marker Centroid Extraction** — Extracts HSV colour masks (`[140, 100, 100]` to `[170, 255, 255]`) from VLM-annotated door marker inputs (`input/doors_plan1.png`, `input/doors_plan2.png`), applies morphological open/close filtering, and computes contour centroids.
+3. **Resolution-Aware Coordinate Scaling** — Maps raw marker centroids from the annotated VLM image resolution to the full-scale rendered floor plan dimensions (`outputs/FloorPlan1.png`, `outputs/FloorPlan2.png`).
+4. **Geometric Wall Association (Task 4)** — Projects each door centroid onto the nearest wall segment from `outputs/FloorPlan{1,2}_walls.csv` using point-to-segment orthogonal distance, inheriting `Associated Wall ID` and `Wall Thickness (mm)`.
+5. **OpenCV Axis-Span Width Measurement** — Walks outward along the associated wall's unit vector across a Canny edge map (`threshold1=50, threshold2=150`) to measure opening span in pixels, converts to millimetres via `mm_per_px`, and validates against configurable architectural bounds.
+6. **Outcome Visualization & Reporting** — Exports structured CSV and JSON reports alongside full-resolution floor plans annotated with high-contrast 2x-scaled `D#` badges at each door centroid.
 
-1. **PDF render** — PyMuPDF, 300 DPI, lossless PNG
-2. **Preprocess** — HSV conversion, bilateral filter, contrast normalisation
-3. **Wall detection** — red + cyan colour masks -> skeletonize -> Hough -> merge
-4. **Grid detection** — cyan mask -> projection peaks -> unique x/y positions
-5. **Scale calibration** — verified mm/px per plan (see limitations)
-6. **Wall measurement (Task 1)** — length_mm, thickness_class_mm, unique IDs
-7. **Grid-wise sums (Task 2)** — every wall assigned to nearest grid line,
-   summed per line, labels mapped to drawing convention (A-J / 1-N)
-8. **Window detection (Task 3)** — wall-mask holes + width >= 1200mm
-9. **Door detection (Task 3)** — gap-walking in wall colour mask, 600-1200mm
-10. **Opening-wall association** — each opening mapped to nearest wall,
-    thickness reported from wall class
+## Verified Configuration & Scales
 
-## Verified Results
-
-### FloorPlan1
-| Metric | Value |
+### FloorPlan1 (`floor_plan_1`)
+| Parameter | Value |
 |---|---|
-| Walls detected | 144 (109 thick @ 230mm, 35 thin @ 125mm) |
-| Grid lines | 10 vertical (A-J) + 4 horizontal (1-4) = 14 |
-| Doors detected | 12 |
-| Windows detected | 24 |
-| Total openings | 36 |
-| Scale | 12.50 mm/px |
-| Wall length covered by grid sums | 330,600 mm (100% of detected) |
+| Scale | `12.50 mm/px` |
+| Door Marker Input | `input/doors_plan1.png` |
+| Base Floor Plan | `outputs/FloorPlan1.png` |
+| Wall Segments Input | `outputs/FloorPlan1_walls.csv` |
+| Width Bounds | `600 mm` – `3500 mm` (fallback `1200 mm`) |
 
-### FloorPlan2
-| Metric | Value |
+### FloorPlan2 (`floor_plan_2`)
+| Parameter | Value |
 |---|---|
-| Walls detected | 103 (82 thick @ 230mm, 21 thin @ 125mm) |
-| Grid lines | 5 vertical (A-E) + 6 horizontal (1-6) = 11 |
-| Doors detected | 1 |
-| Windows detected | 11 |
-| Total openings | 12 |
-| Scale | 7.62 mm/px |
-| Wall length covered by grid sums | 162,306 mm (100% of detected) |
+| Scale | `7.62 mm/px` |
+| Door Marker Input | `input/doors_plan2.png` |
+| Base Floor Plan | `outputs/FloorPlan2.png` |
+| Wall Segments Input | `outputs/FloorPlan2_walls.csv` |
+| Width Bounds | `600 mm` – `3500 mm` (fallback `1200 mm`) |
 
 ## Deliverables
 
 | File | Contents |
 |---|---|
-| `outputs/FloorPlan{1,2}_walls.csv` | wall_id, orientation, length_px, length_mm, thickness_class_mm |
-| `outputs/FloorPlan{1,2}_grid_sums.csv` | grid_type, grid_id (A-J / 1-N), total_length_mm, wall_count |
-| `outputs/FloorPlan{1,2}_walls_to_grid.csv` | Per-wall grid assignment with distance (audit trail) |
-| `outputs/FloorPlan{1,2}_openings.csv` | opening_id (D1, W1...), type, width_mm, associated_wall_id, wall_thickness_mm |
-| `outputs/FloorPlan{1,2}_walls_annotated.png` | Colour-coded walls with IDs, legend |
-| `outputs/FloorPlan{1,2}_openings_annotated.png` | D/W opening IDs on the plan |
+| `outputs_hybrid/floor_plan_1_openings_report.csv` | `Plan`, `Opening ID`, `Type`, `Centroid X/Y (px)`, `Raw X/Y (px)`, `Associated Wall ID`, `Wall Thickness (mm)`, `Distance to Wall (px)`, `Opening Width (mm)`, `mm_per_px`, `Width Source` |
+| `outputs_hybrid/floor_plan_2_openings_report.csv` | Same schema as above for `floor_plan_2` |
+| `outputs_hybrid/floor_plan_1_openings_report.json` | JSON audit trail of all detected doors and measurements for `floor_plan_1` |
+| `outputs_hybrid/floor_plan_2_openings_report.json` | JSON audit trail of all detected doors and measurements for `floor_plan_2` |
+| `outputs_hybrid/floor_plan_1_final_outcome.png` | Full-scale floor plan with high-contrast 2x `D#` badges at detected door centroids |
+| `outputs_hybrid/floor_plan_2_final_outcome.png` | Full-scale floor plan with high-contrast 2x `D#` badges at detected door centroids |
 
-All measurements are in **millimetres (mm)** as required by the assignment.
+All physical measurements are reported in **millimetres** as required by the assignment.
 
 ## Key Design Decisions
 
-### Colour-classification, not pixel-thickness measurement
-Walls in these drawings are drawn as outlines, not solid fills, making
-pixel-thickness measurement unreliable. Instead, walls are classified by the
-**colour mask they originated from**:
-- Red mask -> 230 mm (thick structural walls)
-- Cyan mask -> 125 mm (thin partition walls)
+### Semantic VLM Localization + Deterministic Geometry
+Pure classical CV struggles on `FloorPlan2` because door swing arcs are rendered as 1–2 px black lines indistinguishable from text glyphs. Offloading semantic recognition to VLM markers while keeping wall projection and width measurement strictly geometric combines high recall with exact, reproducible millimetre metrics.
 
-This matches the drawing's own semantic encoding.
+### Resolution-Independent Coordinate Mapping
+VLM-annotated images may differ in resolution from the full-scale 300 DPI floor plans. Centroids are normalized by `(clean_width / src_width, clean_height / src_height)` prior to wall projection so coordinates align accurately on any image dimension.
 
-### Width-based door/window classification
-Doors are architecturally constrained to <1200 mm; windows are typically
->=1200 mm. This physical constraint is used as the classifier, avoiding
-fragile shape detection on tiny symbols.
+### Bounded OpenCV Edge-Span Measurement
+Rather than trusting raw pixel gaps blindly, measured spans are validated against architectural door bounds (`600 mm` to `3500 mm`) and tagged with a `Width Source` audit flag (`opencv_axis_span`, `clamped_within_bounds`, `manual_override_mm`, or `fallback_width_mm`).
 
-### Wall-gap hole analysis
-Both doors and windows are found by analyzing **gaps in the wall structure**
-rather than scanning the whole image for rectangles. This eliminates the
-false positives that come from text, furniture, and architectural hatching.
+### Clean ID-Only Visualization (`D#`)
+Final outcome images render crisp, 2x-scaled magenta badges (`font_scale = 0.9`, white border and text) labeled `D1`, `D2`, etc., directly at each door centroid without cluttering surrounding wall geometry.
 
-### No hardcoded coordinates
-Every wall, opening, and grid line is detected at runtime. `config.yaml`
-contains only threshold parameters and the verified mm/px scale constants
-(documented as manually verified inputs — see limitations).
+## Known Limitations & Scope
 
-## Known Limitations (Honest Assessment)
-
-### Scale calibration — manual verification
-Both PDFs' dimension chains are printed as sub-15px text, rotated 90 degrees
-along left/right edges, and fragmented by tick marks. Tesseract OCR failed
-reliably on these drawings (< 15% accuracy on a 5-label test).
-
-**Scales were derived by the developer via grid-gap ratio analysis:**
-- FloorPlan1: 12.50 mm/px (median of 9 grid-gap ratios, spread < 5%)
-- FloorPlan2: 7.62 mm/px (median of 5 grid-gap ratios, spread < 3%)
-
-The pipeline loads these values from `config.yaml`. They are **verified
-inputs**, not runtime computations. Derivation is documented in the config
-file comments.
-
-### Door detection — FloorPlan2 limitation
-**FloorPlan2 detects only 1 door vs 12 on FloorPlan1.** Root cause:
-FloorPlan2's door arcs are drawn as 1-2 px thin black lines, indistinguishable
-from text glyphs at 300 DPI. Classical arc detection cannot reliably detect
-them. FloorPlan1's thicker arcs are detected well.
-
-**This is a fundamental resolution limitation, not a logic bug.** Approach 2
-(Vision LLM) resolves it via semantic symbol understanding.
-
-### Window over-detection on FloorPlan1
-FloorPlan1 reports 24 windows; some are wall junctions that fall into the
->=1200mm width bucket. Refining this would require distinguishing actual
-window symbols from architectural wall pockets. Not critical for the
-deliverable (all widths and associations are correct).
-
-### Wall fragmentation
-Walls are drawn as dashed lines; the skeleton fragments them at door openings.
-The measurement phase merges collinear fragments within 100px, recovering
-true wall lengths (e.g., a 5000mm wall with a 900mm door reports 5000mm total,
-not 4100mm).
-
-### 150 mm wall class not used
-No 150 mm walls detected because the drawings don't prominently use that
-class. The colour scheme (Blue = 150 mm) is still supported in the annotation
-legend for completeness.
-
-### Staircase noise
-Stair treads occasionally leak into the wall mask (FloorPlan1 staircase area),
-producing false-positive short walls. Cosmetic; documented.
-
-## Approach 2 — Hybrid CV + Vision LLM (Documented Extension)
-
-A companion approach that replaces the parts of the classical pipeline that
-hit fundamental limits with Vision LLM calls:
-
-| Classical bottleneck | Vision LLM replacement |
-|---|---|
-| Scale OCR (fails on rotated text) | VLM reads dimension chains directly |
-| Door classification on FloorPlan2 | VLM identifies door symbols semantically |
-| Window over-detection | VLM classifies actual window symbols |
-| Grid label mapping | VLM reads circled labels A-J / 1-N directly |
-
-**The rest of the pipeline (wall detection, measurement math, grid sums,
-report generation) stays identical.** Approach 2 is a drop-in upgrade to the
-text-reading subsystem, not a full rewrite.
-
-## Setup
-
-    python -m venv venv
-    .\venv\Scripts\activate
-    pip install opencv-python numpy scipy scikit-image shapely pymupdf pandas loguru pyyaml
-
-Optional (for future OCR fallback):
-    pip install easyocr pytesseract
-    # and install Tesseract OCR binary from
-    # https://github.com/UB-Mannheim/tesseract/wiki
-    # then set paths.tesseract_cmd in config.yaml
-
-## Run Individual Modules
-
-Each module is standalone and produces its own diagnostic output:
-
-    python -m modules.render        # PDF -> PNG
-    python -m modules.preprocess    # HSV cleaning
-    python -m modules.walls         # Skeleton wall segments
-    python -m modules.calibrate     # Load scale + detect grid peaks
-    python -m modules.wall_measure  # Task 1
-    python -m modules.grid_sums     # Task 2
-    python -m modules.openings      # Task 3 + 4
-
-## Assumptions
-
-1. Drawings are to scale; dimension text is in mm.
-2. Walls are axis-aligned (orthogonal); no diagonal walls.
-3. Wall thickness classes are 125 / 150 / 230 mm (per assignment spec).
-4. The colour convention (red = thick, cyan = thin) is consistent within each
-   drawing (verified at runtime, not assumed).
-5. Grid lines run through wall centrelines; each wall is assigned to its
-   nearest grid line.
-6. The two PDFs were rasterised at different DPIs, hence different scales.
+- **Door-Specific Showcase:** This branch isolates the hybrid door detection and wall-association workflow (`Task 3` & `Task 4`). Upstream wall extraction (`outputs/FloorPlan{1,2}_walls.csv`) and scale calibration (`config.yaml`) are consumed as pre-verified inputs.
+- **Marker Dependency:** Requires VLM-annotated door marker images (`input/doors_plan{1,2}.png`) with magenta highlights in the `[140, 100, 100]`–`[170, 255, 255]` HSV range.
+- **Axis-Aligned Wall Assumption:** Orthogonal wall projection and Canny edge-walking assume straight wall segments defined by `(x1, y1)` and `(x2, y2)` endpoints.
 
 ## File Structure
 
     .
-    ├── main.py                       # One-command driver
-    ├── config.yaml                   # All thresholds and scales
-    ├── README.md                     # This file
-    ├── modules/
-    │   ├── render.py
-    │   ├── preprocess.py
-    │   ├── walls.py
-    │   ├── merge.py
-    │   ├── wall_measure.py           # Task 1
-    │   ├── calibrate.py
-    │   ├── grid_sums.py              # Task 2
-    │   ├── doors.py
-    │   ├── windows.py
-    │   └── openings.py               # Task 3 + 4
+    ├── hybrid_openings_pipeline.py                  # Standalone hybrid door pipeline
+    ├── config.yaml                                  # Calibrated mm/px scales & width bounds
+    ├── README.md                                    # This file
     ├── input/
-    │   ├── FloorPlan1.pdf
-    │   └── FloorPlan2.pdf
-    └── outputs/
-        ├── FloorPlan{1,2}_walls.csv
-        ├── FloorPlan{1,2}_grid_sums.csv
-        ├── FloorPlan{1,2}_walls_to_grid.csv
-        ├── FloorPlan{1,2}_openings.csv
-        ├── FloorPlan{1,2}_walls_annotated.png
-        └── FloorPlan{1,2}_openings_annotated.png
+    │   ├── doors_plan1.png                          # VLM door markers for FloorPlan1
+    │   └── doors_plan2.png                          # VLM door markers for FloorPlan2
+    ├── outputs/
+    │   ├── FloorPlan1.png                           # Full-scale clean FloorPlan1
+    │   ├── FloorPlan2.png                           # Full-scale clean FloorPlan2
+    │   ├── FloorPlan1_walls.csv                     # Wall segments & thickness classes
+    │   └── FloorPlan2_walls.csv                     # Wall segments & thickness classes
+    └── outputs_hybrid/
+        ├── floor_plan_1_openings_report.csv
+        ├── floor_plan_2_openings_report.csv
+        ├── floor_plan_1_openings_report.json
+        ├── floor_plan_2_openings_report.json
+        ├── floor_plan_1_final_outcome.png
+        └── floor_plan_2_final_outcome.png
+
+## Assumptions
+
+1. Drawings are to scale; all output dimensions are in millimetres (`mm`).
+2. VLM door markers accurately highlight true door locations in magenta HSV space.
+3. Wall thickness classes (`125` / `150` / `230` mm) are inherited from the nearest matched wall segment in `FloorPlan{1,2}_walls.csv`.
+4. Single-leaf and double-leaf door openings fall within `600 mm` to `3500 mm`.
