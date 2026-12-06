@@ -87,20 +87,6 @@ Switch to `approach-2-hybrid` (`git checkout approach-2-hybrid`) to inspect the 
 
   * `floor_plan_{1,2}_final_outcome.png` — Full-resolution floor plans annotated with high-contrast 2x-scaled `D#` badges
 
-## Quick Navigation Commands
-
-```
-# View all branches
-git branch -a
-
-# Inspect the Hybrid VLM + OpenCV door pipeline
-git checkout approach-2-hybrid
-
-# Return to main overview branch
-git checkout main
-
-```
-
 ## Core Engineering Conventions
 
 * **Units:** All physical lengths, wall thicknesses, and opening widths are reported in **millimetres (`mm`)**.
