@@ -1,24 +1,14 @@
-﻿# =========================================================
-# config.yaml — single source of truth for the pipeline
-# Every threshold, path, and toggle lives here.
-# No magic numbers anywhere in the Python code.
-# =========================================================
-
-# ---------- Paths ----------
+mode: hybrid
 paths:
-  input_dir: "input"
-  output_dir: "outputs"
+  input_dir: input
+  output_dir: outputs
   pdfs:
-    - "FloorPlan1.pdf"
-    - "FloorPlan2.pdf"
-  tesseract_cmd: "C:\\Program Files\\Tesseract-OCR\\tesseract.exe"
-
-# ---------- PDF rendering ----------
+  - FloorPlan1.pdf
+  - FloorPlan2.pdf
+  tesseract_cmd: C:\Program Files\Tesseract-OCR\tesseract.exe
 render:
   dpi: 300
-  image_format: "png"
-
-# ---------- Preprocessing ----------
+  image_format: png
 preprocess:
   bilateral_filter:
     enabled: true
@@ -26,13 +16,35 @@ preprocess:
     sigma_color: 50
     sigma_space: 50
   normalize_contrast: true
-
-# ---------- Wall colour segmentation (HSV) ----------
 walls:
   hsv_ranges:
-    red:   [[0, 10, 80, 255, 80, 255], [170, 180, 80, 255, 80, 255]]
-    green: [[35, 85, 80, 255, 60, 255]]
-    blue:  [[90, 130, 80, 255, 60, 255]]
+    red:
+    - - 0
+      - 10
+      - 80
+      - 255
+      - 80
+      - 255
+    - - 170
+      - 180
+      - 80
+      - 255
+      - 80
+      - 255
+    green:
+    - - 35
+      - 85
+      - 80
+      - 255
+      - 60
+      - 255
+    blue:
+    - - 90
+      - 130
+      - 80
+      - 255
+      - 60
+      - 255
   morph:
     close_kernel: 15
     open_kernel: 3
@@ -41,37 +53,45 @@ walls:
     red: 230
     green: 125
     blue: 150
-
-# ---------- Wall measurement (Task 1) ----------
 wall_measure:
-  # Dual-mask wall detection: red mask = 230mm class, cyan mask = 125mm class.
-  red_mask_thickness_class_mm: 230
-  cyan_mask_thickness_class_mm: 125
-  # Colour scheme mandated by the assignment (NOT the drawing's colours)
-  # Red=125, Blue=150, Green=230. Walls are bucketed by measured thickness.
   thickness_classes_mm:
-    125: [0, 0, 255]
-    150: [255, 0, 0]
-    230: [0, 255, 0]
-  unknown_colour_bgr: [128, 128, 128]
+    125:
+    - 0
+    - 0
+    - 255
+    150:
+    - 255
+    - 0
+    - 0
+    230:
+    - 0
+    - 255
+    - 0
+  unknown_colour_bgr:
+  - 128
+  - 128
+  - 128
   merge_perp_tol_px: 15
   merge_gap_tol_px: 100
   min_wall_length_px: 40
   thickness_samples: 7
-  background_threshold_bgr: 230
-  walls_csv: "outputs/walls.csv"
-  annotated_png_suffix: "_walls_annotated"
-
-# ---------- Grid line detection ----------
+  red_mask_thickness_class_mm: 230
+  cyan_mask_thickness_class_mm: 125
+  walls_csv: outputs/walls.csv
+  annotated_png_suffix: _walls_annotated
 grid:
-  hsv_range: [85, 105, 50, 255, 100, 255]
+  hsv_range:
+  - 85
+  - 105
+  - 50
+  - 255
+  - 100
+  - 255
   hough:
     min_line_length_frac: 0.7
     max_line_gap_px: 50
   cluster_tol_px: 10
   snap_tolerance_px: 10
-
-# ---------- Opening (door/window) detection ----------
 openings:
   min_gap_px: 6
   min_width_mm: 600
@@ -85,57 +105,47 @@ openings:
     min_lines: 2
     angle_tol_deg: 15
   fallback_door_max_width_mm: 1200
-  openings_csv_suffix: "_openings.csv"
-  annotated_png_suffix: "_openings_annotated"
-
-# ---------- Scale calibration ----------
-# Status: MANUAL VERIFICATION (documented in README).
-# Tesseract OCR failed on these drawings' dimension chains (sub-15px text,
-# rotated 90deg, fragmented by tick marks). Scales were derived by the
-# developer via grid-gap ratio analysis:
-#   FloorPlan1: median of 9 gap-ratios   -> 12.50 mm/px (spread < 5%)
-#   FloorPlan2: median of 5 gap-ratios   ->  7.62 mm/px (spread < 3%)
-# Different because the two PDFs were rasterised at different DPIs/scales.
-# Approach 2 (Vision LLM) replaces this manual load with an OCR step.
+  openings_csv_suffix: _openings.csv
+  annotated_png_suffix: _openings_annotated
 calibration:
   scales_mm_per_px:
-    FloorPlan1: 12.50
+    FloorPlan1: 12.5
     FloorPlan2: 7.62
-  hsv_range: [85, 105, 50, 255, 100, 255]
-  min_peak_height_frac: 0.30
+  hsv_range:
+  - 85
+  - 105
+  - 50
+  - 255
+  - 100
+  - 255
+  min_peak_height_frac: 0.3
   min_peak_distance_px: 100
-
-# ---------- OCR ----------
 ocr:
   tesseract:
     psm: 6
-    whitelist: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    whitelist: 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ
   easyocr:
-    languages: ["en"]
+    languages:
+    - en
     gpu: false
-
-# ---------- Logging ----------
 logging:
-  level: "INFO"
+  level: INFO
   log_to_file: true
-  log_file: "outputs/pipeline.log"
+  log_file: outputs/pipeline.log
   debug_dump_intermediates: false
-
-# ---------- Reports ----------
 reports:
-  walls_csv: "outputs/walls_report.csv"
-  grid_csv: "outputs/grid_report.csv"
-  openings_csv: "outputs/openings_report.csv"
-  metadata_json: "outputs/metadata.json"
-
-
-
-
-# Grid label mapping (detected peak index -> drawing's printed label)
-grid_labels:
-  FloorPlan1:
-    vertical: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
-    horizontal: ["1", "2", "3", "4"]
-  FloorPlan2:
-    vertical: ["A", "B", "C", "D", "E"]
-    horizontal: ["1", "2", "3", "4", "5", "6"]
+  walls_csv: outputs/walls_report.csv
+  grid_csv: outputs/grid_report.csv
+  openings_csv: outputs/openings_report.csv
+  metadata_json: outputs/metadata.json
+vlm:
+  provider: gemini
+  api_key: ''
+  model: gemini-3.5-flash-lite
+  use_for_calibration: true
+  use_for_door_classification: true
+  use_for_window_classification: false
+  walls_csv_suffix: _walls_vlm.csv
+  openings_csv_suffix: _openings_vlm.csv
+  annotated_png_suffix: _vlm_annotated.png
+  calibration_log_suffix: _vlm_calibration_log.json

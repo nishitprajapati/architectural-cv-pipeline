@@ -1,0 +1,16 @@
+Plan,Opening ID,Type,Centroid X (px),Centroid Y (px),Raw X (px),Raw Y (px),Associated Wall ID,Wall Thickness (mm),Distance to Wall (px),Opening Width (mm),mm_per_px,Width Source
+floor_plan_2,D1,Door,1627,2420,469,698,W_SEG_2,125.0,2153.7,1828.8,7.62,opencv_axis_span
+floor_plan_2,D2,Door,1141,2291,329,661,W_SEG_2,125.0,1800.54,1828.8,7.62,opencv_axis_span
+floor_plan_2,D3,Door,2019,2201,582,635,W_SEG_2,125.0,2242.04,1828.8,7.62,opencv_axis_span
+floor_plan_2,D4,Door,1523,2187,439,631,W_SEG_2,125.0,1903.55,1828.8,7.62,opencv_axis_span
+floor_plan_2,D5,Door,2158,2073,622,598,W_SEG_2,125.0,2261.75,1828.8,7.62,opencv_axis_span
+floor_plan_2,D6,Door,2685,2007,774,579,W_SEG_1,230.0,2575.79,1828.8,7.62,opencv_axis_span
+floor_plan_2,D7,Door,2373,1730,684,499,W_SEG_1,230.0,2160.12,1828.8,7.62,opencv_axis_span
+floor_plan_2,D8,Door,2178,1588,628,458,W_SEG_1,230.0,1923.83,1828.8,7.62,opencv_axis_span
+floor_plan_2,D9,Door,2178,1113,628,321,W_SEG_1,230.0,1600.2,1828.8,7.62,opencv_axis_span
+floor_plan_2,D10,Door,2012,856,580,247,W_SEG_1,230.0,1317.19,1828.8,7.62,opencv_axis_span
+floor_plan_2,D11,Door,1748,683,504,197,W_SEG_1,230.0,1001.6,1828.8,7.62,opencv_axis_span
+floor_plan_2,D12,Door,2529,648,729,187,W_SEG_1,230.0,1703.42,1828.8,7.62,opencv_axis_span
+floor_plan_2,D13,Door,2456,593,708,171,W_SEG_1,230.0,1617.83,1828.8,7.62,opencv_axis_span
+floor_plan_2,D14,Door,2171,541,626,156,W_SEG_1,230.0,1329.78,1828.8,7.62,opencv_axis_span
+floor_plan_2,D15,Door,1134,496,327,143,W_SEG_1,230.0,417.7,1828.8,7.62,opencv_axis_span
